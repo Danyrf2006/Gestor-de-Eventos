@@ -6,7 +6,8 @@ def limpiar_terminal():
     os.system('cls')
 # Clase Cazador
 class Cazador:
-    def __init__(self, nombre, rango_id, rango_nombre, arma_id, arma_nombre, objetos):
+    def __init__(self, id_cazador, nombre, rango_id, rango_nombre, arma_id, arma_nombre, objetos):
+        self.id_cazador = id_cazador
         self.nombre = nombre
         self.rango_id = rango_id
         self.rango_nombre = rango_nombre
@@ -15,8 +16,10 @@ class Cazador:
         self.objetos = objetos
 
     def __str__(self):
-        return f"{self.nombre} (Rango: {self.rango_nombre}, Arma: {self.arma_nombre}, Objetos: {', '.join(self.objetos)})"
-
+        objetos_str = ", ".join(self.objetos) if self.objetos else "Ninguno"
+        return (f"ID: {self.id_cazador} | Nombre: {self.nombre} | "
+                f"Rango: {self.rango_nombre} | Arma: {self.arma_nombre} | "
+                f"Objetos: {objetos_str}")
 
 # Clase Misión
 class Mision:
@@ -28,7 +31,6 @@ class Mision:
 
     def __str__(self):
         return f"[{self.id_mision}] {self.nombre} | {self.cazador} | Día: {self.dia_semana}"
-
 
 # Clase Tablero de Misiones
 class TableroMisiones:
@@ -108,6 +110,10 @@ class TableroMisiones:
         self.eventos = []
         self.canceladas = []
         self.next_id = 1
+        self.cazadores = []
+        self.cargar_cazadores()
+        self.eliminados = []
+        self.cargar_eliminados()
 
     
     # Mostrar recursos disponibles (rangos, armas, misiones, detalles de misiones, días y objetos)
@@ -283,6 +289,7 @@ class TableroMisiones:
                 "nombre": e.nombre,
                 "dia_semana": e.dia_semana,
                 "cazador": {
+                    "id_cazador": e.cazador.id_cazador,
                     "nombre": e.cazador.nombre,
                     "rango_id": e.cazador.rango_id,
                     "rango_nombre": e.cazador.rango_nombre,
@@ -305,6 +312,7 @@ class TableroMisiones:
                         e["nombre"],
                         e["dia_semana"],
                         Cazador(
+                            e["cazador"]["id_cazador"],
                             e["cazador"]["nombre"],
                             e["cazador"]["rango_id"],
                             e["cazador"]["rango_nombre"],
@@ -327,6 +335,7 @@ class TableroMisiones:
                 "nombre": e.nombre,
                 "dia_semana": e.dia_semana,
                 "cazador": {
+                    "id_cazador": e.cazador.id_cazador,
                     "nombre": e.cazador.nombre,
                     "rango_id": e.cazador.rango_id,
                     "rango_nombre": e.cazador.rango_nombre,
@@ -349,6 +358,7 @@ class TableroMisiones:
                         e["nombre"],
                         e["dia_semana"],
                         Cazador(
+                            e["cazador"]["id_cazador"],
                             e["cazador"]["nombre"],
                             e["cazador"]["rango_id"],
                             e["cazador"]["rango_nombre"],
@@ -360,6 +370,106 @@ class TableroMisiones:
                 ]
         except FileNotFoundError:
             pass
+    
+    def guardar_cazadores(self, archivo="cazadores.json"):
+        datos = [
+            {
+                "id_cazador": c["id_cazador"],
+                "nombre": c["nombre"],
+                "rango_id": c["rango_id"],
+                "rango_nombre": c["rango_nombre"]
+            } for c in self.cazadores
+        ]
+        with open(archivo, "w", encoding="utf-8") as f:
+            json.dump(datos, f, indent=4, ensure_ascii=False)
+
+    def cargar_cazadores(self, archivo="cazadores.json"):
+        try:
+            with open(archivo, "r", encoding="utf-8") as f:
+                self.cazadores = json.load(f)
+        except FileNotFoundError:
+            self.cazadores = []
+
+    def crear_cazador(self):
+        nombre = input("Nombre del cazador: ")
+        self.mostrar_rangos()
+        while True:
+            try:
+                rango_id = int(input("Elige tu rango (número): "))
+                if rango_id in dict(self.rangos):
+                    rango_nombre = dict(self.rangos)[rango_id]
+                    break
+                else:
+                    print("Ese rango no existe. Intenta de nuevo.")
+            except ValueError:
+                print("Entrada inválida. Debes escribir un número.")
+
+        import random
+        id_cazador = random.randint(1000, 9999)
+        nuevo = {
+            "id_cazador": id_cazador,
+            "nombre": nombre,
+            "rango_id": rango_id,
+            "rango_nombre": rango_nombre
+        }
+        self.cazadores.append(nuevo)
+        self.guardar_cazadores()
+        print(f"\nPerfil creado: ID: '{id_cazador}', Nombre: '{nombre}', Rango: '{rango_nombre}'")
+
+    def eliminar_cazador(self):
+        if not self.cazadores:
+            print("No hay cazadores registrados.")
+            return
+        while True:
+            try:
+                id_cazador = int(input("Ingrese el ID del cazador a eliminar: "))
+                existe = next((c for c in self.cazadores if c["id_cazador"] == id_cazador), None)
+                if existe:
+                    self.eliminados.append(existe)
+                    self.cazadores = [c for c in self.cazadores if c["id_cazador"] != id_cazador]
+                    self.guardar_cazadores()
+                    self.guardar_eliminados()
+                    print(f"Cazador con ID '{id_cazador}' eliminado.")
+                    break
+                else:
+                    print(f"\nEl ID {id_cazador} no existe. Intente de nuevo")
+            except ValueError:
+                print("Entrada inválida. Debes escribir un número.")
+
+    def listar_cazadores(self):
+        if not self.cazadores:
+            print("No hay cazadores registrados.")
+        else:
+            print("\n=== CAZADORES REGISTRADOS ===")
+            for c in self.cazadores:
+                print(f"[{c['id_cazador']}] {c['nombre']} (Rango: {c['rango_nombre']})")
+    
+    def guardar_eliminados(self, archivo="eliminados.json"):
+        datos = [
+            {
+                "id_cazador": c["id_cazador"],
+                "nombre": c["nombre"],
+                "rango_id": c["rango_id"],
+                "rango_nombre": c["rango_nombre"]
+            } for c in getattr(self, "eliminados", [])
+        ]
+        with open(archivo, "w", encoding="utf-8") as f:
+            json.dump(datos, f, indent=4, ensure_ascii=False)
+
+    def cargar_eliminados(self, archivo="eliminados.json"):
+        try:
+            with open(archivo, "r", encoding="utf-8") as f:
+                self.eliminados = json.load(f)
+        except FileNotFoundError:
+            self.eliminados = []
+
+    def listar_eliminados(self):
+        if not getattr(self, "eliminados", []):
+            print("No hay cazadores eliminados.")
+        else:
+            print("\n=== HISTORIAL DE CAZADORES ELIMINADOS ===")
+            for c in self.eliminados:
+                print(f"[{c['id_cazador']}] {c['nombre']} (Rango: {c['rango_nombre']})")
 
 def menu():
     tablero = TableroMisiones()
@@ -369,6 +479,7 @@ def menu():
     while True:
         limpiar_terminal()
         print("\n ⚔️  TABLERO DE MISIONES MONSTER HUNTER ⚔️ \n")
+        print(" 0. Crear cazador")
         print(" 1. Listar misiones disponibles")
         print(" 2. Planificar nueva misión")
         print(" 3. Listar misiones activas")
@@ -379,8 +490,83 @@ def menu():
         # Elección de la opción deseada
         opcion = input("\n Elige una opción: ")
 
+        if opcion == "0":
+            while True:
+                limpiar_terminal()
+                print("\n=== GESTIÓN DE CAZADORES ===\n")
+                tablero.listar_cazadores()
+
+                print("\n1. Crear perfil")
+                print("2. Eliminar perfil")
+                print("3. Ver cazadores eliminados")
+                print("0. Regresar al menú")
+
+                subop = input("\n Elige una opción: ")
+
+                if subop == "1":
+                    limpiar_terminal()
+                    print("\n=== CREAR PERFIL DE CAZADOR ===")
+                    tablero.crear_cazador()
+                    while True:
+                        seleccion = input("\nPresione [0] para regresar al menú: ")
+                        if seleccion == "0":
+                            break
+                        else:
+                            print("\nSolo debe presionar [0]. Intente de nuevo.")
+                elif subop == "2":
+                    limpiar_terminal()
+                    print("\n=== ELIMINAR PERFIL DE CAZADOR ===")
+                    tablero.listar_cazadores()
+                    
+                    if not tablero.cazadores:
+                        print("\nNo hay cazadores registrados.")
+                        while True:
+                            seleccion = input("\nPresione [0] para regresar al menú: ")
+                            if seleccion == "0":
+                                break
+                            else:
+                                print("\nSolo debe presionar [0]. Intente de nuevo")
+                    else:
+                        while True:
+                            try:
+                                id_cazador = int(input("\nIngrese el ID del cazador a eliminar: "))
+                                cazador = next((c for c in tablero.cazadores if c["id_cazador"] == id_cazador), None)
+                                if cazador:
+                                    tablero.eliminados.append(cazador)
+                                    tablero.cazadores = [c for c in tablero.cazadores if c["id_cazador"] != id_cazador]
+                                    tablero.guardar_cazadores()
+                                    tablero.guardar_eliminados()
+                                    print(f"\nCazador con ID {id_cazador} eliminado.")
+                                    break
+                                else:
+                                    print(f"\nEl ID {id_cazador} no existe. Intente nuevamente.")
+                            except ValueError:
+                                print("\nEntrada inválida. Debes escribir un número.")
+
+                        while True:
+                            seleccion = input("\nPresione [0] para regresar al menú: ")
+                            if seleccion == "0":
+                                break
+                            else:
+                                print("\nSolo debe presionar [0]. Intente de nuevo.")
+                elif subop == "3":
+                    limpiar_terminal()
+                    print("\n=== HISTORIAL DE CAZADORES ELIMINADOS ===\n")
+                    tablero.listar_eliminados()
+                    while True:
+                        seleccion = input("\nPresione [0] para regresar al menú: ")
+                        if seleccion == "0":
+                            break
+                        else:
+                            print("\nSolo debe presionar [0]. Intente de nuevo.")
+
+                elif subop == "0":
+                    break
+                else:
+                    print("\nOpción inválida. Intente de nuevo.")
+
         # Se muestra una lista de las misiones(eventos) que estén activos en ese momento
-        if opcion == "1":            
+        elif opcion == "1":            
             # Bucle para mostrar misiones y pedir una selección válida
             while True:                
                 limpiar_terminal()
@@ -405,7 +591,7 @@ def menu():
                                     if opcion_detalle == 0:
                                         break  # vuelve al menú 2
                                     else:
-                                        print("\nSolo debe presionar 0. Intente de nuevo.")
+                                        print("\nSolo debe presionar [0]. Intente de nuevo.")
                                 except ValueError:
                                     print("\nEntrada inválida. Tiene que escribir un número.")
                 except ValueError:
@@ -414,20 +600,33 @@ def menu():
         elif opcion == "2":
             limpiar_terminal()
             print("\n=== PLANIFICAR NUEVA MISIÓN ===\n")
-            nombre = input("Nombre del cazador: ")
 
-            # El usuario debe elegir el rango de cazador que guste, y esto afecta a las misiones que estén disponibles para ese rango
-            while True:
-                try:                    
-                    tablero.mostrar_rangos()
-                    rango_id = int(input("Elige tu rango (número): "))
-                    if rango_id in dict(tablero.rangos):
-                        rango_nombre = dict(tablero.rangos)[rango_id]
+            tablero.listar_cazadores()
+            if not tablero.cazadores:
+                print("\nCree un perfil primero.")
+                while True:
+                    seleccion = input("\nPresione [0] para regresar al menú: ")
+                    if seleccion == "0":
                         break
                     else:
-                        print("Ese rango de cazador no existe. Intenta de nuevo.")
-                except ValueError:
-                    print("Entrada inválida. Debes escribir un número.")
+                        print("\nSolo debe presionar [0]. Intente de nuevo.")
+                continue
+            else:
+            # El usuario debe elegir el rango de cazador que guste, y esto afecta a las misiones que estén disponibles para ese rango
+                while True:
+                    try:                    
+                        id_cazador = int(input("\nIngrese el ID del cazador: "))
+                        cazador_data = next((c for c in tablero.cazadores if c["id_cazador"] == id_cazador), None)
+                        if cazador_data:
+                            break
+                        else:
+                            print(f"\nEl ID {id_cazador} no existe. Intente de nuevo.")
+                    except ValueError:
+                        print("\nEntrada inválida. Debes escribir un número.")
+
+                rango_id = cazador_data["rango_id"]
+                rango_nombre = cazador_data["rango_nombre"]
+                nombre = cazador_data["nombre"]
 
             # Aquí se elige la misión, aunque dependiendo del rango escogido anteriormente puede que algunas no sean accesibles
             while True:
@@ -440,7 +639,7 @@ def menu():
                         continue
                     _, nombre_m, rango_min, _, _, _, _ = mision_dict[mision_id]
                     if rango_id < rango_min:
-                        print(f"Tu rango ({rango_nombre}) no alcanza para la misión '{nombre_m}'. Escoge otra misión.")
+                        print(f"EL rango ({rango_nombre}) no alcanza para la misión '{nombre_m}'. Escoge otra misión.")
                         continue
                     break
                 except ValueError:
@@ -520,11 +719,18 @@ def menu():
                 except ValueError:
                     print("Entrada inválida. Debes escribir un número.")
 
-            cazador = Cazador(nombre, rango_id, rango_nombre, arma_id, arma_nombre, objetos_elegidos)
+            cazador = Cazador(
+                cazador_data["id_cazador"],
+                cazador_data["nombre"],
+                cazador_data["rango_id"],
+                cazador_data["rango_nombre"],
+                arma_id,
+                arma_nombre,
+                objetos_elegidos
+            )
             resultado = tablero.planificar_evento(mision_id, cazador, dia_semana)
             limpiar_terminal()
-            print("")
-            print(resultado)
+            print("\n" + resultado)
 
             while True:
                 seleccion = input("\nPresione [0] para regresar al menú: ")
@@ -688,3 +894,4 @@ def menu():
 # Punto de entrada
 if __name__ == "__main__":
     menu()
+
