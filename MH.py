@@ -501,7 +501,7 @@ def menu():
                 print("3. Ver cazadores eliminados")
                 print("0. Regresar al menú")
 
-                subop = input("\n Elige una opción: ")
+                subop = input("\nElige una opción: ")
 
                 if subop == "1":
                     limpiar_terminal()
@@ -536,6 +536,7 @@ def menu():
                                     tablero.cazadores = [c for c in tablero.cazadores if c["id_cazador"] != id_cazador]
                                     tablero.guardar_cazadores()
                                     tablero.guardar_eliminados()
+                                    limpiar_terminal()
                                     print(f"\nCazador con ID {id_cazador} eliminado.")
                                     break
                                 else:
@@ -817,7 +818,7 @@ def menu():
                             id_mision = int(input("ID de la misión a cancelar: "))# El ID de la misión no es el de l misión original sino el que obtiene al crear el evento
                             break
                         except ValueError:
-                            print("Entrada inválida. Debes escribir un número.")
+                            print("\nEntrada inválida. Debes escribir un número.\n")
                     resultado = tablero.cancelar_evento(id_mision)
                     print("")
                     print(resultado)
@@ -872,14 +873,16 @@ def menu():
             while True:
                 tablero.mostrar_objetos()
                 print("")
-                try:
-                    seleccion = int(input("Presione [0] para regresar al menú: "))
-                    if seleccion == 0:
-                        break
-                    else:
-                        print("\nSolo debe presionar [0]. Intente de nuevo.")
-                except ValueError:
-                    print("\nEntrada inválida. Debes escribir un número.")
+                while True:
+                    try:
+                        seleccion = int(input("Presione [0] para regresar al menú: "))
+                        if seleccion == 0:
+                            break
+                        else:
+                            print("\nSolo debe presionar [0]. Intente de nuevo.")
+                    except ValueError:
+                        print("\nEntrada inválida. Debes escribir un número.")
+                break
 
         elif opcion == "7":
             limpiar_terminal()
@@ -894,4 +897,5 @@ def menu():
 # Punto de entrada
 if __name__ == "__main__":
     menu()
+
 
