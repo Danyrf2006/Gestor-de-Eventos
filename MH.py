@@ -3,7 +3,7 @@ import json
 # Función para limpiar la terminal
 def limpiar_terminal():
     import os
-    os.system('cls')
+    os.system('cls' if os.name == 'nt' else 'clear')
 # Clase Cazador
 class Cazador:
     def __init__(self, id_cazador, nombre, rango_id, rango_nombre, arma_id, arma_nombre, objetos):
@@ -422,14 +422,18 @@ class TableroMisiones:
             return
         while True:
             try:
-                id_cazador = int(input("Ingrese el ID del cazador a eliminar: "))
-                existe = next((c for c in self.cazadores if c["id_cazador"] == id_cazador), None)
-                if existe:
-                    self.eliminados.append(existe)
+                id_cazador = int(input("\nIngrese el ID del cazador a eliminar: "))
+                cazador = next((c for c in self.cazadores if c["id_cazador"] == id_cazador), None)
+                if cazador:
+                    evento = next((ev for ev in self.eventos if ev.cazador.id_cazador == id_cazador), None)
+                    if evento:
+                        print(f"\nEl cazador con ID '{id_cazador}' no puede ser eliminado porque está particiando en una misión.")
+                        return
+                    self.eliminados.append(cazador)
                     self.cazadores = [c for c in self.cazadores if c["id_cazador"] != id_cazador]
                     self.guardar_cazadores()
                     self.guardar_eliminados()
-                    print(f"Cazador con ID '{id_cazador}' eliminado.")
+                    print(f"\nCazador con ID '{id_cazador}' eliminado.")
                     break
                 else:
                     print(f"\nEl ID {id_cazador} no existe. Intente de nuevo")
@@ -467,7 +471,7 @@ class TableroMisiones:
         if not getattr(self, "eliminados", []):
             print("No hay cazadores eliminados.")
         else:
-            print("\n=== HISTORIAL DE CAZADORES ELIMINADOS ===")
+            print("\n=== HISTORIAL DE CAZADORES ELIMINADOS ===\n")
             for c in self.eliminados:
                 print(f"[{c['id_cazador']}] {c['nombre']} (Rango: {c['rango_nombre']})")
 
@@ -513,11 +517,12 @@ def menu():
                             break
                         else:
                             print("\nSolo debe presionar [0]. Intente de nuevo.")
+                            
                 elif subop == "2":
                     limpiar_terminal()
                     print("\n=== ELIMINAR PERFIL DE CAZADOR ===")
                     tablero.listar_cazadores()
-                    
+                    tablero.eliminar_cazador()
                     if not tablero.cazadores:
                         print("\nNo hay cazadores registrados.")
                         while True:
@@ -526,33 +531,9 @@ def menu():
                                 break
                             else:
                                 print("\nSolo debe presionar [0]. Intente de nuevo")
-                    else:
-                        while True:
-                            try:
-                                id_cazador = int(input("\nIngrese el ID del cazador a eliminar: "))
-                                cazador = next((c for c in tablero.cazadores if c["id_cazador"] == id_cazador), None)
-                                if cazador:
-                                    tablero.eliminados.append(cazador)
-                                    tablero.cazadores = [c for c in tablero.cazadores if c["id_cazador"] != id_cazador]
-                                    tablero.guardar_cazadores()
-                                    tablero.guardar_eliminados()
-                                    limpiar_terminal()
-                                    print(f"\nCazador con ID {id_cazador} eliminado.")
-                                    break
-                                else:
-                                    print(f"\nEl ID {id_cazador} no existe. Intente nuevamente.")
-                            except ValueError:
-                                print("\nEntrada inválida. Debes escribir un número.")
 
-                        while True:
-                            seleccion = input("\nPresione [0] para regresar al menú: ")
-                            if seleccion == "0":
-                                break
-                            else:
-                                print("\nSolo debe presionar [0]. Intente de nuevo.")
                 elif subop == "3":
                     limpiar_terminal()
-                    print("\n=== HISTORIAL DE CAZADORES ELIMINADOS ===\n")
                     tablero.listar_eliminados()
                     while True:
                         seleccion = input("\nPresione [0] para regresar al menú: ")
